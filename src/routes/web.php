@@ -88,6 +88,8 @@ Route::middleware([
                     ->name('usuarios.index');
                 Route::patch('/usuarios/{user}/rol', [AdminController::class, 'cambiarRol'])
                     ->name('usuarios.rol');
+                Route::delete('/usuarios/{user}', [AdminController::class, 'eliminarUsuario'])
+                    ->name('usuarios.destroy');
 
                 Route::get('/perfil', [AdminController::class, 'perfil'])
                     ->name('perfil');

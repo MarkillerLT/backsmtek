@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Cotizacion;
 use App\Models\Postulacion;
 use App\Models\Producto;
+use Laravel\Jetstream\Contracts\DeletesUsers;
 
 class AdminController extends Controller
 {
@@ -90,6 +91,36 @@ class AdminController extends Controller
             'El rol de ' . $user->name . ' fue actualizado correctamente.'
         );
     }
+    public function eliminarUsuario(User $user, DeletesUsers $deleter)
+    {
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'No puedes eliminar tu propia cuenta desde aquí.');
+        }
+
+        // Evita borrar a otro admin por accidente: primero hay que quitarle el rol
+        if ($user->rol === 'admin') {
+            return back()->with(
+                'error',
+                'Quita el rol de administrador a ' . $user->name . ' antes de eliminarlo.'
+            );
+        }
+
+        $nombre = $user->name;
+
+        DB::transaction(function () use ($user, $deleter) {
+            // Cierra cualquier sesión abierta del usuario
+            if (config('session.driver') === 'database') {
+                DB::connection(config('session.connection'))
+                    ->table(config('session.table', 'sessions'))
+                    ->where('user_id', $user->id)
+                    ->delete();
+            }
+            $deleter->delete($user);
+        });
+
+        return back()->with('success', 'El usuario ' . $nombre . ' fue eliminado.');
+    }
+
     public function perfil()
     {
         $cotizacionesPendientes = \App\Models\Cotizacion::where(

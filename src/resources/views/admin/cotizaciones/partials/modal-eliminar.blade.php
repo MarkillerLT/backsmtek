@@ -2,6 +2,7 @@
     Modal de confirmación para eliminar cotizaciones (mismo estilo que el de productos).
     Uso: cualquier botón con data-eliminar-url="{{ route('admin.cotizaciones.destroy', $c) }}"
          y opcionalmente data-eliminar-desc="Texto descriptivo".
+         Se puede cambiar el título: @include('...modal-eliminar', ['titulo' => '¿Eliminar usuario?'])
 --}}
 <style>
     .btn-eliminar {
@@ -103,7 +104,7 @@
 <div class="modal-overlay" id="modalEliminarCotizacion" role="dialog" aria-modal="true" aria-labelledby="modalEliminarTitulo">
     <div class="modal-box">
         <div class="modal-icon"><x-icon name="trash-2" /></div>
-        <h3 class="modal-title" id="modalEliminarTitulo">¿Eliminar cotización?</h3>
+        <h3 class="modal-title" id="modalEliminarTitulo">{{ $titulo ?? '¿Eliminar cotización?' }}</h3>
         <p class="modal-desc" id="modalEliminarDesc">Esta acción no se puede deshacer.</p>
         <div class="modal-actions">
             <button type="button" class="btn-modal-cancel" data-eliminar-cancelar>Cancelar</button>

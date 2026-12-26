@@ -358,6 +358,17 @@
             transform: translateY(-1px);
         }
 
+        .estado-badge.pendiente {
+            background-color: rgba(226,75,74,0.1);
+            color: var(--error);
+        }
+        .acciones {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
         /* ── Alertas ── */
         .alert {
             padding: 1.2rem 1.6rem;
@@ -465,6 +476,7 @@
                         <tr>
                             <th>Nombre</th>
                             <th>Correo</th>
+                            <th>Verificado</th>
                             <th>Rol</th>
                             <th>Acción</th>
                         </tr>
@@ -475,6 +487,13 @@
                                 <td><strong>{{ $usuario->name }}</strong></td>
                                 <td>{{ $usuario->email }}</td>
                                 <td>
+                                    @if ($usuario->hasVerifiedEmail())
+                                        <span class="estado-badge admin">Sí</span>
+                                    @else
+                                        <span class="estado-badge pendiente">No</span>
+                                    @endif
+                                </td>
+                                <td>
                                     @if ($usuario->rol === 'admin')
                                         <span class="estado-badge admin">Administrador</span>
                                     @else
@@ -482,6 +501,7 @@
                                     @endif
                                 </td>
                                 <td>
+                                    <div class="acciones">
                                     @if ($usuario->id === auth()->id())
                                         <span class="text-muted-inline">Usuario actual</span>
                                     @elseif ($usuario->rol === 'admin')
@@ -503,11 +523,20 @@
                                             </button>
                                         </form>
                                     @endif
+
+                                    @if ($usuario->id !== auth()->id() && $usuario->rol !== 'admin')
+                                        <button type="button" class="btn-eliminar"
+                                            data-eliminar-url="{{ route('admin.usuarios.destroy', $usuario) }}"
+                                            data-eliminar-desc="Se eliminará la cuenta de {{ $usuario->name }} ({{ $usuario->email }})">
+                                            <x-icon name="trash-2" /> Eliminar
+                                        </button>
+                                    @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="prod-empty">
+                                <td colspan="5" class="prod-empty">
                                     No hay usuarios registrados.
                                 </td>
                             </tr>
@@ -517,4 +546,6 @@
             </div>
         </div>
     </x-admin.layout>
+
+    @include('admin.cotizaciones.partials.modal-eliminar', ['titulo' => '¿Eliminar usuario?'])
 </x-app-layout>
