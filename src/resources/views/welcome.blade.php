@@ -11,14 +11,35 @@
       href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
       rel="stylesheet"
     />
+    <!-- Fondo del header: se pide de inmediato, solo el que toca a cada pantalla -->
+    <link rel="preload" as="image" type="image/webp" media="(min-width: 769px)"
+          href="{{ asset('assets/hero/poster.webp') }}" />
+    <link rel="preload" as="image" type="image/webp" media="(max-width: 768px)"
+          imagesrcset="{{ asset('assets/hero/welcome-800.webp') }} 800w, {{ asset('assets/hero/welcome-1400.webp') }} 1400w"
+          imagesizes="100vw" />
     <!-- Styles -->
         <link rel="stylesheet" href="{{ asset('assets/css/styles.css') }}">
         <link rel="stylesheet" href="{{asset('assets/css/normalize.css')}}" />
     <!-- animacion principal -->
     <style>
+    /* ── Header (hero) del welcome ──
+       Un solo fondo por pantalla:
+       - Escritorio: el primer cuadro del video (poster.webp). El video se
+         carga encima por JS y arranca sin salto, porque empieza en ese cuadro.
+       - Móvil (<=768px): imagen vertical, sin video (no se descarga).
+       Esto reemplaza al fondo genérico de .hero en styles.css. */
     #inicio.hero {
-  background-image: url({{ asset('assets/img/heros/welcome.jpg') }});
-}
+      background-image: url({{ asset('assets/hero/poster.webp') }});
+    }
+    @media (max-width: 768px) {
+      #inicio.hero {
+        background-image: url({{ asset('assets/hero/welcome-800.webp') }});
+        background-image: image-set(
+          url({{ asset('assets/hero/welcome-800.webp') }}) 1x,
+          url({{ asset('assets/hero/welcome-1400.webp') }}) 2x
+        );
+      }
+    }
       .reveal {
         opacity: 0;
         transform: translateY(2.4rem);
@@ -388,16 +409,38 @@
     </div>
     <!-- hero -->
     <section class="hero" id="inicio">
-      <video
-        class="hero-video"
-        autoplay
-        muted
-        loop
-        playsinline
-        poster="{{ asset('assets/img/her.jpg') }}"
-      >
-        <source src="{{ asset('videoh/smtekhero2.mp4') }}" type="video/mp4">
-      </video>
+      {{-- Sin src en el HTML: el script de abajo agrega las fuentes solo en
+           escritorio, así el celular nunca descarga el video. --}}
+      <video class="hero-video" muted loop playsinline preload="none" aria-hidden="true"></video>
+      <script>
+        (function () {
+          var video = document.currentScript.previousElementSibling;
+          var escritorio = window.matchMedia('(min-width: 769px) and (prefers-reduced-motion: no-preference)');
+          var fuentes = [
+            ['{{ asset('assets/hero/hero-1080.webm') }}', 'video/webm'],
+            ['{{ asset('assets/hero/hero-1080.mp4') }}', 'video/mp4']
+          ];
+
+          function cargarVideo() {
+            if (!escritorio.matches || video.dataset.cargado) return;
+            video.dataset.cargado = '1';
+            fuentes.forEach(function (f) {
+              var source = document.createElement('source');
+              source.src = f[0];
+              source.type = f[1];
+              video.appendChild(source);
+            });
+            video.preload = 'auto';
+            video.load();
+            var reproducir = video.play();
+            if (reproducir) reproducir.catch(function () {});
+          }
+
+          cargarVideo();
+          // Si la ventana se agranda de móvil a escritorio, carga el video entonces
+          if (escritorio.addEventListener) escritorio.addEventListener('change', cargarVideo);
+        })();
+      </script>
       <div class="hero-content">
         <h1>Transformamos Procesos <span>Industriales </span><br />con Soluciones de Industria 4.0</h1>
         <p>

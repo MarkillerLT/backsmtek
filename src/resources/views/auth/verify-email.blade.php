@@ -545,7 +545,7 @@
         }
 
         .hero.verificar-hero {
-          background-image: url({{ asset('assets/img/heros/welcome.jpg') }});
+          background-image: url({{ asset('assets/hero/welcome-1400.webp') }});
         }
 
         .verificar-icono {
