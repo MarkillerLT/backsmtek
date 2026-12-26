@@ -71,4 +71,13 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Cotizacion::class);
     }
+
+    /**
+     * TEMPORAL: los admins no necesitan verificar su correo mientras se revisan
+     * cambios sin SMTP en producción. Quitar este método para volver a exigirlo.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->rol === 'admin' || parent::hasVerifiedEmail();
+    }
 }
