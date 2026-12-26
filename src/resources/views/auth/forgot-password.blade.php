@@ -20,7 +20,7 @@
         <div class="auth-links">
             @if (Route::has('login'))
                 @auth
-                    @if(auth()->user()->rol === 'admin')
+                    @if(auth()->user()->esTrabajador())
                         <a href="{{ url('/admin') }}">Panel de Administración</a>
                 @else
                     <a href="{{ url('/dashboard') }}">Dashboard</a>

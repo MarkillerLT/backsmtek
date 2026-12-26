@@ -298,6 +298,51 @@
             font-weight: 700;
             white-space: nowrap;
         }
+        .estado-badge.rol-usuario {
+            background-color: var(--AzulClaro);
+            color: var(--AzulOscuro);
+        }
+        .estado-badge.rol-admin {
+            background-color: rgba(29,158,117,0.12);
+            color: #1a7a5c;
+        }
+        .estado-badge.rol-ventas {
+            background-color: rgba(245,166,35,0.15);
+            color: #9a6200;
+        }
+        .estado-badge.rol-rrhh {
+            background-color: rgba(142,68,173,0.12);
+            color: #7d3c98;
+        }
+        body.dark-mode .estado-badge.rol-usuario { background-color: rgba(33,150,186,0.18); color: var(--AzulSmtek); }
+        body.dark-mode .estado-badge.rol-admin   { background-color: rgba(29,158,117,0.2);  color: #2ecc9a; }
+        body.dark-mode .estado-badge.rol-ventas  { background-color: rgba(245,166,35,0.18); color: #f5b041; }
+        body.dark-mode .estado-badge.rol-rrhh    { background-color: rgba(142,68,173,0.22); color: #c39bd3; }
+
+        .select-rol {
+            padding: 0.7rem 1.2rem;
+            font-size: 1.3rem;
+            font-weight: 600;
+            font-family: "Inter", sans-serif;
+            color: var(--text-primary);
+            background-color: var(--bg-section);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+        .select-rol:focus {
+            outline: none;
+            border-color: var(--AzulSmtek);
+            box-shadow: 0 0 0 3px rgba(33,150,186,0.18);
+        }
+        .sr-only {
+            position: absolute;
+            width: 1px; height: 1px;
+            padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0,0,0,0);
+            border: 0;
+        }
+
         .estado-badge.usuario {
             background-color: var(--AzulClaro);
             color: var(--AzulOscuro);
@@ -443,7 +488,13 @@
         <div class="prod-toolbar">
             <div class="prod-toolbar-left">
                 <h1>Usuarios</h1>
-                <p>Gestiona los usuarios registrados en la plataforma.</p>
+                <p>
+                    @can('acceder', 'roles')
+                        Gestiona los usuarios y asigna el rol de cada persona del equipo.
+                    @else
+                        Consulta los usuarios registrados y elimina cuentas falsas.
+                    @endcan
+                </p>
             </div>
         </div>
 
@@ -494,42 +545,37 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($usuario->rol === 'admin')
-                                        <span class="estado-badge admin">Administrador</span>
-                                    @else
-                                        <span class="estado-badge usuario">Usuario</span>
-                                    @endif
+                                    <span class="estado-badge rol-{{ $usuario->rol ?? 'usuario' }}">{{ $usuario->nombreRol() }}</span>
                                 </td>
                                 <td>
                                     <div class="acciones">
                                     @if ($usuario->id === auth()->id())
                                         <span class="text-muted-inline">Usuario actual</span>
-                                    @elseif ($usuario->rol === 'admin')
-                                        <form action="{{ route('admin.usuarios.rol', $usuario) }}" method="POST">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="rol" value="usuario">
-                                            <button type="submit" class="btn-quitar">
-                                                Quitar admin
-                                            </button>
-                                        </form>
                                     @else
-                                        <form action="{{ route('admin.usuarios.rol', $usuario) }}" method="POST">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="rol" value="admin">
-                                            <button type="submit" class="btn-ver">
-                                                Hacer admin
-                                            </button>
-                                        </form>
-                                    @endif
+                                        @can('acceder', 'roles')
+                                            <form action="{{ route('admin.usuarios.rol', $usuario) }}" method="POST" class="form-rol">
+                                                @csrf
+                                                @method('PATCH')
+                                                <label class="sr-only" for="rol-{{ $usuario->id }}">Rol de {{ $usuario->name }}</label>
+                                                <select id="rol-{{ $usuario->id }}" name="rol" class="select-rol" onchange="this.form.submit()">
+                                                    @foreach (\App\Models\User::ROLES as $clave => $nombre)
+                                                        <option value="{{ $clave }}" @selected($usuario->rol === $clave)>{{ $nombre }}</option>
+                                                    @endforeach
+                                                    <option value="usuario" @selected(! $usuario->esTrabajador())>Usuario</option>
+                                                </select>
+                                                <noscript><button type="submit" class="btn-ver">Guardar</button></noscript>
+                                            </form>
+                                        @endcan
 
-                                    @if ($usuario->id !== auth()->id() && $usuario->rol !== 'admin')
-                                        <button type="button" class="btn-eliminar"
-                                            data-eliminar-url="{{ route('admin.usuarios.destroy', $usuario) }}"
-                                            data-eliminar-desc="Se eliminará la cuenta de {{ $usuario->name }} ({{ $usuario->email }})">
-                                            <x-icon name="trash-2" /> Eliminar
-                                        </button>
+                                        @if (! $usuario->esTrabajador())
+                                            <button type="button" class="btn-eliminar"
+                                                data-eliminar-url="{{ route('admin.usuarios.destroy', $usuario) }}"
+                                                data-eliminar-desc="Se eliminará la cuenta de {{ $usuario->name }} ({{ $usuario->email }})">
+                                                <x-icon name="trash-2" /> Eliminar
+                                            </button>
+                                        @elsecannot('acceder', 'roles')
+                                            <span class="text-muted-inline">Equipo SMTEK</span>
+                                        @endif
                                     @endif
                                     </div>
                                 </td>

@@ -10,7 +10,7 @@ class LoginResponse implements LoginResponseContract
     {
         $user = $request->user();
 
-        if ($user->rol === 'admin') {
+        if ($user->esTrabajador()) {
             return redirect()->route('admin.index');
         }
 

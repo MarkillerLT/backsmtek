@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Laravel\Fortify\Http\Responses\RedirectAsIntended;
 use Symfony\Component\HttpFoundation\Response;
 
 class AdminAuth
@@ -16,11 +15,12 @@ class AdminAuth
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if(auth()->check()){
-            if(auth()->user()->rol == 'admin'){
-                return $next($request);
-            }
+        // Cualquier trabajador (admin, ventas, RRHH) entra al panel; qué secciones
+        // ve lo decide el gate 'acceder' en cada grupo de rutas.
+        if (auth()->check() && auth()->user()->esTrabajador()) {
+            return $next($request);
         }
+
         return redirect()->to('/');
     }
 }

@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
+use App\Models\User;
 use App\Models\Cotizacion;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -27,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Permisos del panel por rol: @can('acceder', 'productos') en vistas,
+        // ->middleware('seccion:productos') en rutas. Ver User::PERMISOS.
+        Gate::define('acceder', fn (User $user, string $seccion) => $user->puedeAcceder($seccion));
+
         VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
             return (new MailMessage)
                 ->subject('Verifica tu correo electrónico')

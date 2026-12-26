@@ -66,31 +66,47 @@ Route::middleware([
             ->name('admin.')
             ->group(function () {
 
-                Route::resource('productos', ProductoController::class)
-                    ->except(['show']);
+                // Cada grupo exige la sección correspondiente (ver User::PERMISOS).
 
-                Route::resource('cotizaciones', CotizacionController::class)
-                    ->parameters(['cotizaciones' => 'cotizacion'])
-                    ->only(['index', 'show', 'update', 'destroy']);
+                // Ventas + admin
+                Route::middleware('seccion:productos')->group(function () {
+                    Route::resource('productos', ProductoController::class)
+                        ->except(['show']);
+                });
 
-                Route::get('cotizaciones/exportar/excel', [CotizacionController::class, 'exportExcel'])
-                    ->name('cotizaciones.export.excel');
-                Route::get('cotizaciones/exportar/pdf', [CotizacionController::class, 'exportPdf'])
-                    ->name('cotizaciones.export.pdf');
+                Route::middleware('seccion:cotizaciones')->group(function () {
+                    Route::resource('cotizaciones', CotizacionController::class)
+                        ->parameters(['cotizaciones' => 'cotizacion'])
+                        ->only(['index', 'show', 'update', 'destroy']);
 
-                Route::resource('postulaciones', PostulacionController::class)
-                    ->only(['index', 'show']);
+                    Route::get('cotizaciones/exportar/excel', [CotizacionController::class, 'exportExcel'])
+                        ->name('cotizaciones.export.excel');
+                    Route::get('cotizaciones/exportar/pdf', [CotizacionController::class, 'exportPdf'])
+                        ->name('cotizaciones.export.pdf');
+                });
 
-                Route::patch('postulaciones/{postulacion}/estado', [PostulacionController::class, 'updateEstado'])
-                    ->name('postulaciones.estado');
+                // RRHH + admin
+                Route::middleware('seccion:postulaciones')->group(function () {
+                    Route::resource('postulaciones', PostulacionController::class)
+                        ->only(['index', 'show']);
 
-                Route::get('/usuarios', [AdminController::class, 'usuarios'])
-                    ->name('usuarios.index');
+                    Route::patch('postulaciones/{postulacion}/estado', [PostulacionController::class, 'updateEstado'])
+                        ->name('postulaciones.estado');
+                });
+
+                Route::middleware('seccion:usuarios')->group(function () {
+                    Route::get('/usuarios', [AdminController::class, 'usuarios'])
+                        ->name('usuarios.index');
+                    Route::delete('/usuarios/{user}', [AdminController::class, 'eliminarUsuario'])
+                        ->name('usuarios.destroy');
+                });
+
+                // Solo admin: cambiar el rol (permisos) de una persona
                 Route::patch('/usuarios/{user}/rol', [AdminController::class, 'cambiarRol'])
+                    ->middleware('seccion:roles')
                     ->name('usuarios.rol');
-                Route::delete('/usuarios/{user}', [AdminController::class, 'eliminarUsuario'])
-                    ->name('usuarios.destroy');
 
+                // Todos los trabajadores
                 Route::get('/perfil', [AdminController::class, 'perfil'])
                     ->name('perfil');
                 Route::patch('/perfil', [AdminController::class, 'actualizarPerfil'])

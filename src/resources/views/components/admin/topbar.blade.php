@@ -33,7 +33,7 @@
                 </div>
 
                 <div class="topbar-role">
-                    Administrador
+                    {{ Auth::user()->nombreRol() }}
                 </div>
 
             </div>

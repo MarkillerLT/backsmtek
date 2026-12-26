@@ -237,7 +237,7 @@
         ══════════════════════════════════════════════════ */
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
             gap: 2rem;
         }
 
@@ -307,7 +307,7 @@
         ══════════════════════════════════════════════════ */
         .dashboard-row {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(auto-fit, minmax(36rem, 1fr));
             gap: 2.4rem;
             align-items: stretch;
         }
@@ -640,6 +640,7 @@
     >
         {{-- ── KPI Cards ───────────────────────────────────────── --}}
         <div class="kpi-grid">
+            @can('acceder', 'productos')
             <div class="kpi-card">
                 <div class="kpi-icon azul">
                 <span class="s-icon">
@@ -653,6 +654,8 @@
                     <div class="kpi-label">Productos Registrados</div>
                 </div>
             </div>
+            @endcan
+            @can('acceder', 'postulaciones')
             <div class="kpi-card">
             <div class="kpi-icon verde">
             <span class="s-icon">
@@ -665,6 +668,8 @@
                     <div class="kpi-label">Postulantes Activos</div>
                 </div>
             </div>
+            @endcan
+            @can('acceder', 'cotizaciones')
             <div class="kpi-card">
                 <div class="kpi-icon amarillo">
                 <span class="s-icon">
@@ -679,6 +684,8 @@
                     <div class="kpi-label">Cotizaciones respondidas</div>
                 </div>
             </div>
+            @endcan
+            @can('acceder', 'usuarios')
             <div class="kpi-card">
                 <div class="kpi-icon rojo">
 <span class="s-icon">
@@ -691,10 +698,12 @@
                     <div class="kpi-label">Usuarios registrados</div>
                 </div>
             </div>
+            @endcan
         </div>
 
         {{-- Dashboard: dona (cotizaciones) + barras (clasificación) lado a lado --}}
         <div class="dashboard-row">
+            @can('acceder', 'cotizaciones')
             <div class="panel">
                 <div class="panel-header">
                     <div>
@@ -713,6 +722,9 @@
                 </div>
             </div>
 
+            @endcan
+
+            @can('acceder', 'productos')
             <div class="panel">
                 <div class="panel-header">
                     <div>
@@ -738,6 +750,7 @@
                     </div>
                 </div>
             </div>
+            @endcan
         </div>
     </x-admin.layout>
 
@@ -772,6 +785,7 @@
             }
 
             const ctx = document.getElementById('cotizacionesChart');
+            if (!ctx) return; // el rol no ve cotizaciones
             let chart;
 
             function renderChart() {
@@ -839,6 +853,7 @@
             }
 
             const ctx = document.getElementById('clasificacionChart');
+            if (!ctx) return; // el rol no ve productos
             let clasifChart;
 
             function renderClasifChart() {

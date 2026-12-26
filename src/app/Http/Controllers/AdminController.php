@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
@@ -56,7 +57,8 @@ class AdminController extends Controller
     }
     public function usuarios()
     {
-        $usuarios = User::orderBy('name')->get();
+        // Trabajadores primero, luego clientes
+        $usuarios = User::orderByRaw('rol IS NULL')->orderBy('name')->get();
 
         $cotizacionesPendientes = \App\Models\Cotizacion::where(
             'estado',
@@ -72,36 +74,39 @@ class AdminController extends Controller
     public function cambiarRol(Request $request, User $user)
     {
         $request->validate([
-            'rol' => 'required|in:admin,usuario',
+            'rol' => ['required', Rule::in([...array_keys(User::ROLES), 'usuario'])],
         ]);
 
         // Un admin no puede quitarse sus propios permisos
-        if ($user->id === auth()->id() && $request->rol !== 'admin') {
+        if ($user->id === auth()->id() && $request->rol !== User::ROL_ADMIN) {
             return back()->with(
                 'error',
                 'No puedes quitarte tu propio rol de administrador.'
             );
         }
 
-        $user->rol = $request->rol === 'admin' ? 'admin' : null;
+        // 'usuario' = cliente externo, se guarda como NULL
+        $user->rol = $request->rol === 'usuario' ? null : $request->rol;
         $user->save();
 
         return back()->with(
             'success',
-            'El rol de ' . $user->name . ' fue actualizado correctamente.'
+            $user->name . ' ahora tiene el rol: ' . $user->nombreRol() . '.'
         );
     }
+
     public function eliminarUsuario(User $user, DeletesUsers $deleter)
     {
         if ($user->id === auth()->id()) {
             return back()->with('error', 'No puedes eliminar tu propia cuenta desde aquí.');
         }
 
-        // Evita borrar a otro admin por accidente: primero hay que quitarle el rol
-        if ($user->rol === 'admin') {
+        // Evita borrar a un trabajador por accidente: primero un admin le quita el rol
+        if ($user->esTrabajador()) {
             return back()->with(
                 'error',
-                'Quita el rol de administrador a ' . $user->name . ' antes de eliminarlo.'
+                $user->name . ' es parte del equipo (' . $user->nombreRol() . '). '
+                . 'Un administrador debe cambiarlo a Usuario antes de eliminarlo.'
             );
         }
 
